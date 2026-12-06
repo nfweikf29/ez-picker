@@ -29,6 +29,6 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: ez-picker-exe
-          path: src-tauri/target/release/luma-palette-csp.exe
+          path: path: src-tauri/target/release/ez-picker.exe
           if-no-files-found: error
           retention-days: 14
