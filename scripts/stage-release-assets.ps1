@@ -18,16 +18,16 @@ $destinationPath = if ([IO.Path]::IsPathRooted($Destination)) {
 
 $assets = @(
   @{
-    Source = Join-Path $repoRoot 'src-tauri/target/release/luma-palette-csp.exe'
-    Name = 'Luma.Palette.exe'
+    Source = Join-Path $repoRoot 'src-tauri/target/release/ez-picker.exe'
+    Name = 'EZ.PICKER.exe'
   },
   @{
-    Source = Join-Path $repoRoot "src-tauri/target/release/bundle/nsis/Luma Palette_${Version}_x64-setup.exe"
-    Name = "Luma.Palette_${Version}_x64-setup.exe"
+    Source = Join-Path $repoRoot "src-tauri/target/release/bundle/nsis/EZ PICKER_${Version}_x64-setup.exe"
+    Name = "EZ.PICKER_${Version}_x64-setup.exe"
   },
   @{
-    Source = Join-Path $repoRoot "src-tauri/target/release/bundle/msi/Luma Palette_${Version}_x64_en-US.msi"
-    Name = "Luma.Palette_${Version}_x64_en-US.msi"
+    Source = Join-Path $repoRoot "src-tauri/target/release/bundle/msi/EZ PICKER_${Version}_x64_en-US.msi"
+    Name = "EZ.PICKER_${Version}_x64_en-US.msi"
   }
 )
 

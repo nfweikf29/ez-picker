@@ -5,6 +5,7 @@ import { drawPicker } from "./picker-render.js";
 import { hitCircle, ringHue, squareToAB, triToHA, insideTriangle } from "./picker-math.js";
 import { createSlider } from "./slider-widget.js";
 import { loadList, saveList, pushRecent } from "./store.js";
+import { initCompact } from "./compact.js";
 
 const T = window.__TAURI__;
 const invoke = T ? T.core.invoke : async () => null;
@@ -263,7 +264,6 @@ const pull = () => invoke("get_csp_color").then((c) => { if (!c) toast("Not conn
 $("act-pull").addEventListener("click", pull);
 $("btn-pull").addEventListener("click", pull);
 $("btn-link").addEventListener("click", () => invoke("open_status_settings"));
-$("nav-settings").addEventListener("click", () => invoke("open_status_settings"));
 $("btn-min").addEventListener("click", () => win?.minimize());
 $("btn-max").addEventListener("click", () => win?.toggleMaximize());
 $("btn-close").addEventListener("click", () => win?.hide());
@@ -282,6 +282,7 @@ function setConn(connected) {
 }
 
 // ---------- boot ----------
+initCompact({ win, invoke, T });
 buildRows();
 renderRecent();
 renderQuick();

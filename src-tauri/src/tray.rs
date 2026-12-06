@@ -194,7 +194,7 @@ pub fn install(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
 
     let _tray = TrayIconBuilder::with_id("main-tray")
         .icon(icon)
-        .tooltip("Luma Palette — Waiting for CSP")
+        .tooltip("EZ PICKER — Waiting for CSP")
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_menu_event(move |app, event| {

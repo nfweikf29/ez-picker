@@ -14,3 +14,15 @@ export function pushRecent(list, hex, max = 24) {
   const h = hex.toLowerCase();
   return [h, ...list.filter((x) => x !== h)].slice(0, max);
 }
+
+export function loadObject(key) {
+  try {
+    const v = JSON.parse(localStorage.getItem(key));
+    return v && typeof v === "object" && !Array.isArray(v) ? v : {};
+  } catch {
+    return {};
+  }
+}
+export function saveObject(key, obj) {
+  try { localStorage.setItem(key, JSON.stringify(obj)); } catch { /* storage unavailable */ }
+}

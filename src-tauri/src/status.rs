@@ -17,11 +17,11 @@ pub enum Phase {
 impl Phase {
     fn tooltip(&self) -> String {
         match self {
-            Phase::WaitingForCsp => "Luma Palette — Waiting for CSP".into(),
-            Phase::Scanning => "Luma Palette — Scanning for QR…".into(),
-            Phase::Reconnecting => "Luma Palette — Reconnecting…".into(),
-            Phase::Connected(host) => format!("Luma Palette — Connected to {host}"),
-            Phase::Disconnected(reason) => format!("Luma Palette — Disconnected ({reason})"),
+            Phase::WaitingForCsp => "EZ PICKER — Waiting for CSP".into(),
+            Phase::Scanning => "EZ PICKER — Scanning for QR…".into(),
+            Phase::Reconnecting => "EZ PICKER — Reconnecting…".into(),
+            Phase::Connected(host) => format!("EZ PICKER — Connected to {host}"),
+            Phase::Disconnected(reason) => format!("EZ PICKER — Disconnected ({reason})"),
         }
     }
 
@@ -105,8 +105,8 @@ pub fn set(app: &AppHandle, phase: Phase) {
 
     if should_notify {
         let (title, body) = match &phase {
-            Phase::Connected(host) => ("Luma Palette", format!("Connected to CSP at {host}")),
-            Phase::Disconnected(reason) => ("Luma Palette", format!("Disconnected — {reason}")),
+            Phase::Connected(host) => ("EZ PICKER", format!("Connected to CSP at {host}")),
+            Phase::Disconnected(reason) => ("EZ PICKER", format!("Disconnected — {reason}")),
             _ => return,
         };
         let _ = app.notification().builder().title(title).body(body).show();
@@ -122,7 +122,7 @@ pub fn notify_startup(app: &AppHandle, hotkey: &str) {
     let _ = app
         .notification()
         .builder()
-        .title("Luma Palette is running")
+        .title("EZ PICKER is running")
         .body(format!(
             "Use the tray icon for Status & Settings. {shortcut}"
         ))

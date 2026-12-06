@@ -56,3 +56,9 @@ test("pushRecent dedupes, lowercases, caps length", () => {
   const big = Array.from({ length: 30 }, (_, i) => `#${String(i).padStart(6, "0")}`);
   assert.equal(pushRecent(big, "#ffffff").length, 24);
 });
+
+import { loadObject, saveObject } from "../src/ez/store.js";
+test("object storage falls back to {} when localStorage is unavailable", () => {
+  assert.deepEqual(loadObject("ez.nothing"), {});
+  assert.doesNotThrow(() => saveObject("ez.nothing", { a: 1 }));
+});

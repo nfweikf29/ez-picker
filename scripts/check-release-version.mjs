@@ -58,10 +58,10 @@ try {
 }
 
 const cargoPackage = cargoMetadata.packages.find(
-  (item) => item.name === "luma-palette-csp",
+  (item) => item.name === "ez-picker",
 );
 if (!cargoPackage) {
-  fail("Cargo metadata did not contain the luma-palette-csp package.");
+  fail("Cargo metadata did not contain the ez-picker package.");
 }
 
 const declaredVersions = [

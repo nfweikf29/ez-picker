@@ -117,3 +117,47 @@ svg { width: 20px; height: 20px; flex: none; }
 .actions button:disabled { opacity: .4; cursor: default; }
 .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: #3a3166; padding: 8px 16px; border-radius: 10px; opacity: 0; transition: opacity .2s; pointer-events: none; }
 .toast.show { opacity: 1; }
+
+/* ---------- resize grips (borderless window) ---------- */
+.grip { position: fixed; z-index: 60; }
+.grip[data-dir="North"] { top: 0; left: 10px; right: 10px; height: 4px; cursor: ns-resize; }
+.grip[data-dir="South"] { bottom: 0; left: 10px; right: 10px; height: 6px; cursor: ns-resize; }
+.grip[data-dir="East"] { right: 0; top: 10px; bottom: 10px; width: 6px; cursor: ew-resize; }
+.grip[data-dir="West"] { left: 0; top: 10px; bottom: 10px; width: 6px; cursor: ew-resize; }
+.grip[data-dir="NorthEast"] { top: 0; right: 0; width: 10px; height: 8px; cursor: nesw-resize; }
+.grip[data-dir="NorthWest"] { top: 0; left: 0; width: 10px; height: 8px; cursor: nwse-resize; }
+.grip[data-dir="SouthEast"] { bottom: 0; right: 0; width: 12px; height: 12px; cursor: nwse-resize; }
+.grip[data-dir="SouthWest"] { bottom: 0; left: 0; width: 12px; height: 12px; cursor: nesw-resize; }
+
+/* ---------- settings view ---------- */
+[hidden] { display: none !important; }
+.settings-view { position: fixed; inset: 46px 10px 10px; z-index: 30; background: var(--bg); border-radius: 14px; overflow-y: auto; padding: 4px 4px 12px; }
+.sv-head { display: flex; align-items: center; gap: 8px; padding: 4px 4px 10px; }
+.sv-head h2 { margin: 0; font-size: 18px; }
+.sv-card { background: var(--panel); border: 1px solid #2d2949; border-radius: 14px; padding: 14px 16px; margin-bottom: 10px; max-width: 560px; }
+.sv-card h3 { margin: 0 0 6px; font-size: 14px; }
+.sv-card .soon { margin-bottom: 8px; }
+.sv-row { display: flex; align-items: center; justify-content: space-between; padding: 9px 0; border-top: 1px solid var(--line); cursor: pointer; }
+.btn { background: var(--accent); color: #fff; border-radius: 10px; padding: 9px 16px; font-weight: 600; margin-top: 6px; }
+.btn:hover { background: #8f70e6; }
+
+/* ---------- compact layout (window narrower than 800px or shorter than 640px) ---------- */
+body.compact .shell { display: flex; flex-direction: column; height: 100%; overflow-y: auto; overflow-x: hidden; gap: 8px; padding: 0 8px 8px; }
+body.compact .shell::-webkit-scrollbar { width: 6px; }
+body.compact .shell::-webkit-scrollbar-thumb { background: #403a66; border-radius: 3px; }
+body.compact .titlebar { flex: none; position: sticky; top: 0; z-index: 5; height: 46px; margin: 0 -8px; padding: 0 10px; background: #1d1830; }
+body.compact .sidebar, body.compact .placeholder, body.compact .app-name, body.compact .conn,
+body.compact #btn-link, body.compact .lbl { display: none; }
+body.compact .center, body.compact .right, body.compact .mini { flex: none; }
+body.compact .stage { flex: none; height: auto; align-items: flex-start; gap: 12px; }
+body.compact .canvas-wrap { flex: 1; min-width: 0; height: auto; max-width: none; }
+body.compact .vwrap { height: auto; align-self: stretch; }
+body.compact .rows { overflow: visible; }
+body.compact .bottom { grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); }
+body.compact .recent-grid { grid-template-columns: repeat(8, 1fr); }
+body.compact.hide-sliders #panel-sliders,
+body.compact.hide-recent #card-recent,
+body.compact.hide-preview #card-preview,
+body.compact.hide-swatches #quick,
+body.compact.hide-fixed .fixed-row,
+body.compact.hide-tabs #center-top { display: none; }

@@ -21,7 +21,7 @@ pub struct Settings {
     /// Custom global shortcut accelerator string. Empty string disables it.
     #[serde(default = "default_hotkey")]
     pub global_hotkey: String,
-    /// Whether ALT+left-click should summon Luma after CSP's own eyedropper
+    /// Whether ALT+left-click should summon EZ PICKER after CSP's own eyedropper
     /// commits the sampled brush color.
     #[serde(default = "always_true")]
     pub show_after_alt_pick: bool,
