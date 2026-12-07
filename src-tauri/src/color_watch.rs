@@ -1,13 +1,28 @@
 //! Live color follow: while an EZ PICKER window is visible, ask CSP for its brush
 //! color about twice a second and emit `color-update` only when it changed.
 use std::{
+    sync::atomic::{AtomicU64, Ordering},
     thread,
-    time::{Duration, Instant},
+    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
 use tauri::{AppHandle, Manager, State};
 
 use crate::state::AppState;
+
+static LAST_SEND_MS: AtomicU64 = AtomicU64::new(0);
+
+fn now_ms() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0)
+}
+
+/// Called whenever EZ PICKER sends a color to CSP, so polling stays quiet while you drag.
+pub fn note_send() {
+    LAST_SEND_MS.store(now_ms(), Ordering::Relaxed);
+}
 
 fn any_window_visible(app: &AppHandle) -> bool {
     ["app", "main"].iter().any(|label| {
@@ -19,12 +34,16 @@ fn any_window_visible(app: &AppHandle) -> bool {
 
 pub fn start(app: AppHandle) {
     thread::spawn(move || {
+        crate::debug_log::line("color watcher started");
         let mut last: Option<((u8, u8, u8), u8)> = None;
         let mut pause = Duration::from_millis(500);
         loop {
             thread::sleep(pause);
             pause = Duration::from_millis(500);
             if !any_window_visible(&app) {
+                continue;
+            }
+            if now_ms().saturating_sub(LAST_SEND_MS.load(Ordering::Relaxed)) < 1500 {
                 continue;
             }
             let state: State<'_, AppState> = app.state();
@@ -48,6 +67,7 @@ pub fn start(app: AppHandle) {
             if let Some((rgb, idx)) = sample {
                 if last != Some((rgb, idx)) {
                     last = Some((rgb, idx));
+                    crate::debug_log::line(&format!("watcher: color changed -> {rgb:?} slot {idx}"));
                     crate::commands::emit_color(&app, rgb, idx);
                 }
             }

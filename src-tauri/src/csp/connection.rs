@@ -220,10 +220,20 @@ impl CSPConnection {
         static TICK: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
         let n = TICK.fetch_add(1, std::sync::atomic::Ordering::Relaxed) % 997 + 1;
         let stale_h = u64::from(n) * 4_000_000;
+        let stale_s = u64::from(n) * 3_000_017 + 1_000_003;
+        let stale_v = u64::from(n) * 2_000_029 + 2_000_011;
         let stale = format!(
-            r#"{{"IsManipulating":false,"HSVColorMainH":{stale_h},"HSVColorMainS":0,"HSVColorMainV":0,"CurrentColorIndex":0,"ColorSelectionModel":"HSV"}}"#
+            r#"{{"IsManipulating":false,"HSVColorMainH":{stale_h},"HSVColorMainS":{stale_s},"HSVColorMainV":{stale_v},"CurrentColorIndex":0,"ColorSelectionModel":"HSV"}}"#
         );
-        let _ = self.send_command("SyncColorCircleUIState", &stale);
+        let resp = self.send_command("SyncColorCircleUIState", &stale);
+        static LOGGED: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+        if LOGGED.fetch_add(1, std::sync::atomic::Ordering::Relaxed) < 150 {
+            let reply: String = match &resp {
+                Some(m) => m.detail.to_string().chars().take(260).collect(),
+                None => "no reply".to_string(),
+            };
+            crate::debug_log::line(&format!("poll reply={reply} last_rgb={:?}", self.last_rgb));
+        }
         self.last_rgb
     }
 

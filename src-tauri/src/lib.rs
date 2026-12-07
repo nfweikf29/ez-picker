@@ -3,6 +3,7 @@ pub mod commands;
 pub mod csp;
 pub mod color_watch;
 pub mod csp_process;
+pub mod debug_log;
 pub mod ez_window;
 pub mod input_hook;
 pub mod pin;

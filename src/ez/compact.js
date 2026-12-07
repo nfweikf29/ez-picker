@@ -6,7 +6,7 @@ const $ = (id) => document.getElementById(id);
 export function initCompact({ win, invoke, T }) {
   // Compact layout kicks in when the window is narrow or short.
   const mq = window.matchMedia("(max-width: 799px), (max-height: 639px)");
-  const applyMode = () => document.body.classList.toggle("compact", mq.matches);
+  const applyMode = () => { document.body.classList.toggle("compact", mq.matches); window.dispatchEvent(new Event("ez-layout")); };
   mq.addEventListener("change", applyMode);
   applyMode();
 
@@ -20,6 +20,7 @@ export function initCompact({ win, invoke, T }) {
       saved[key] = box.checked;
       saveObject("ez.sections", saved);
       document.body.classList.toggle(`hide-${key}`, !box.checked);
+      window.dispatchEvent(new Event("ez-layout"));
     });
   }
 

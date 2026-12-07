@@ -3,6 +3,7 @@ import { oklch2rgb, gamutClamp } from "../oklch.js";
 import { hsv2rgb } from "../color-models.js";
 import { CHROMA_100 } from "./color-convert.js";
 import { geometry, hueToRing, abToSquare, haToTri, haToDisc, discMax } from "./picker-math.js";
+import { glBase } from "./picker-gl.js";
 
 const EPS = 0.002;
 const inGamut = (r, g, b) =>
@@ -69,9 +70,35 @@ function marker(ctx, x, y, radius, fill) {
 }
 
 // p = { model: "oklch"|"hsv", shape: "circle"|"triangle", h, a, b, markerRGB: [r,g,b] 0-1 }
+function rgbCss(c) { return `rgb(${to8(c[0])},${to8(c[1])},${to8(c[2])})`; }
+
+// Markers only (used on top of the GPU-drawn base layer).
+function drawMarkers(ctx, S, p) {
+  const css = rgbCss(p.markerRGB);
+  if (p.shape === "disc") {
+    const dp = haToDisc(S, p.h, p.a, discMax(p.model));
+    marker(ctx, dp.x, dp.y, 9, css);
+  } else if (p.shape === "circle") {
+    const rp = hueToRing(S, p.h);
+    marker(ctx, rp.x, rp.y, 9, rgbCss(ringColor(p.model, p.h)));
+    const sp = abToSquare(S, p.a, p.b);
+    marker(ctx, sp.x, sp.y, 8, css);
+  } else {
+    const tp = haToTri(S, p.h, p.a);
+    marker(ctx, tp.x, tp.y, 9, css);
+  }
+}
+
 export function drawPicker(canvas, p) {
   const S = canvas.width;
   const ctx = canvas.getContext("2d");
+  const base = glBase(S, { model: p.model, shape: p.shape, h: p.h, b: p.b, maxA: discMax(p.model) });
+  if (base) {
+    ctx.clearRect(0, 0, S, S);
+    ctx.drawImage(base, 0, 0);
+    drawMarkers(ctx, S, p);
+    return;
+  }
   ctx.clearRect(0, 0, S, S);
   const g = geometry(S);
   const css = `rgb(${to8(p.markerRGB[0])},${to8(p.markerRGB[1])},${to8(p.markerRGB[2])})`;

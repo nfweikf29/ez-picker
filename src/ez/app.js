@@ -160,13 +160,25 @@ function buildRows() {
     host.append(box);
   }
 }
+let gradTimer = 0, lastGrad = 0;
+const gradientsNeeded = () => $("panel-sliders").offsetParent !== null && !$("rows").classList.contains("values-only");
 function refreshRows() {
   const d = describe(st.rgb, st.hues);
+  // Gradients are the costly part: skip them when hidden and limit them while dragging.
+  let withGradients = gradientsNeeded();
+  const busy = !!drag || vslider.dragging || hslider.dragging || rows.some((r) => r.slider.dragging);
+  const now = performance.now();
+  if (withGradients && busy && now - lastGrad < 90) {
+    withGradients = false;
+    if (!gradTimer) gradTimer = setTimeout(() => { gradTimer = 0; lastGrad = 0; scheduleRefresh(); }, 120);
+  }
+  if (withGradients) lastGrad = now;
   const vals = { lch: d.lch, hls: d.hls, hsv: d.hsv, cmyk: d.cmyk, rgb: { r: d.rgb[0], g: d.rgb[1], b: d.rgb[2] } };
   for (const r of rows) {
     const v = vals[r.model][r.ch];
     if (!r.slider.dragging) r.slider.setValue(v / r.max);
     if (document.activeElement !== r.input) r.input.value = r.model === "rgb" ? Math.round(v) : v.toFixed(1);
+    if (!withGradients) continue;
     const stops = [];
     for (let i = 0; i <= 8; i++) stops.push(toHex(setChannel(st.rgb, r.model, r.ch, (r.max * i) / 8, st.hues)));
     r.slider.setGradient(`linear-gradient(to right, ${stops.join(",")})`);
@@ -245,7 +257,8 @@ function seg(id, attr, on) {
 }
 seg("model-seg", "model", (m) => { st.model = m; st.pk = pkFromRgb(); scheduleRefresh(); });
 seg("shape-seg", "shape", (s) => { st.shape = s; scheduleRefresh(); });
-seg("panel-seg", "panel", (p) => $("rows").classList.toggle("values-only", p === "values"));
+seg("panel-seg", "panel", (p) => { $("rows").classList.toggle("values-only", p === "values"); scheduleRefresh(); });
+window.addEventListener("ez-layout", scheduleRefresh); // fired by compact.js when sections appear/disappear
 $("fixed").addEventListener("change", (e) => { st.fixed = e.target.checked; });
 $("clear-recent").addEventListener("click", () => { st.recent = []; saveList("ez.recent", []); renderRecent(); });
 

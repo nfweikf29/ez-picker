@@ -231,6 +231,7 @@ pub fn get_csp_color(app: AppHandle, state: State<'_, AppState>) -> Option<RgbTu
 pub fn set_csp_color(hex: String, state: State<'_, AppState>) -> Result<(), String> {
     let mut slot = state.csp.lock().unwrap();
     let conn = slot.as_mut().ok_or("not connected")?;
+    crate::color_watch::note_send();
     conn.set_color_hex(&hex);
     Ok(())
 }
