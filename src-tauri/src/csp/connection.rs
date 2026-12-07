@@ -7,7 +7,7 @@ use serde_json::json;
 use super::crypto::{make_new_password, obfuscate_auth, RECONNECT_MARKER};
 use super::framing::{build_message, drain_messages, MsgType, ParsedMessage, MAX_U32};
 use super::session::{save_session, SessionData};
-use crate::color::{hsv_to_rgb, rgb_to_hsv};
+use crate::color::{hls_to_rgb, hsv_to_rgb, rgb_to_hsv};
 
 pub struct CSPConnection {
     pub host: String,
@@ -199,6 +199,8 @@ impl CSPConnection {
         ) {
             (h as f64, s as f64, v as f64)
         } else {
+            // No HSV values: CSP's color circle may be in HLS mode instead.
+            self.absorb_hls(d, slot_prefix);
             return;
         };
         // u32 scale: H -> [0,1), S/V -> [0,1]
@@ -211,6 +213,35 @@ impl CSPConnection {
             (g * 255.0).round().clamp(0.0, 255.0) as u8,
             (b * 255.0).round().clamp(0.0, 255.0) as u8,
         ));
+    }
+
+    /// CSP sends `HLSColor{Main|Sub}{H,L,S}` (u32-scaled) when its color circle is in HLS mode.
+    fn absorb_hls(&mut self, d: &serde_json::Value, slot_prefix: &str) {
+        let read = |c: char| {
+            d.get(format!("HLSColor{slot_prefix}{c}"))
+                .and_then(|x| x.as_u64())
+        };
+        if let (Some(h), Some(l), Some(s)) = (read('H'), read('L'), read('S')) {
+            let (r, g, b) = hls_to_rgb(h as f64 / MAX_U32, l as f64 / MAX_U32, s as f64 / MAX_U32);
+            self.last_rgb = Some((
+                (r * 255.0).round().clamp(0.0, 255.0) as u8,
+                (g * 255.0).round().clamp(0.0, 255.0) as u8,
+                (b * 255.0).round().clamp(0.0, 255.0) as u8,
+            ));
+        } else if d.get("ColorSelectionModel").is_some() {
+            // A color message we can't read (some other model?): note it once or twice for diagnosis.
+            static NOTED: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+            if NOTED.fetch_add(1, std::sync::atomic::Ordering::Relaxed) < 5 {
+                let keys = d
+                    .as_object()
+                    .map(|o| o.keys().cloned().collect::<Vec<_>>().join(","))
+                    .unwrap_or_default();
+                crate::debug_log::line(&format!(
+                    "color reply without HSV/HLS values: model={} keys={keys}",
+                    d["ColorSelectionModel"]
+                ));
+            }
+        }
     }
 
     pub fn get_color_rgb(&mut self) -> Option<(u8, u8, u8)> {

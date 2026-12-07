@@ -71,3 +71,31 @@ mod tests {
         assert!(close(v, 0.5));
     }
 }
+
+/// HLS -> RGB (standard, same as Python's colorsys.hls_to_rgb). All values in [0,1].
+/// CSP reports its color this way when its color circle is in HLS mode.
+pub fn hls_to_rgb(h: f64, l: f64, s: f64) -> (f64, f64, f64) {
+    if s <= 0.0 {
+        return (l, l, l);
+    }
+    let q = if l < 0.5 { l * (1.0 + s) } else { l + s - l * s };
+    let p = 2.0 * l - q;
+    let channel = |mut t: f64| {
+        if t < 0.0 {
+            t += 1.0;
+        }
+        if t > 1.0 {
+            t -= 1.0;
+        }
+        if t < 1.0 / 6.0 {
+            p + (q - p) * 6.0 * t
+        } else if t < 0.5 {
+            q
+        } else if t < 2.0 / 3.0 {
+            p + (q - p) * (2.0 / 3.0 - t) * 6.0
+        } else {
+            p
+        }
+    };
+    (channel(h + 1.0 / 3.0), channel(h), channel(h - 1.0 / 3.0))
+}
