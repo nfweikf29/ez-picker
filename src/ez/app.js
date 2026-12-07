@@ -6,6 +6,7 @@ import { hitCircle, ringHue, squareToAB, triToHA, insideTriangle } from "./picke
 import { createSlider } from "./slider-widget.js";
 import { loadList, saveList, pushRecent } from "./store.js";
 import { initCompact } from "./compact.js";
+import { initSettingsPanel } from "./settings-panel.js";
 
 const T = window.__TAURI__;
 const invoke = T ? T.core.invoke : async () => null;
@@ -283,6 +284,7 @@ function setConn(connected) {
 
 // ---------- boot ----------
 initCompact({ win, invoke, T });
+initSettingsPanel({ invoke, listen });
 buildRows();
 renderRecent();
 renderQuick();
@@ -292,7 +294,9 @@ refresh();
 listen("color-update", (evt) => {
   if (drag || performance.now() - lastSend < 900) return; // ignore our own echo
   const { r, g, b } = evt.payload;
-  setRgb([r / 255, g / 255, b / 255], "csp");
+  const rgb = [r / 255, g / 255, b / 255];
+  if (toHex(rgb) === toHex(st.rgb)) return; // nothing changed
+  setRgb(rgb, "csp");
 });
 listen("connection-status", (evt) => {
   const ok = evt.payload?.status === "connected";

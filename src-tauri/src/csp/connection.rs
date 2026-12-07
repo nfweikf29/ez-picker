@@ -215,8 +215,15 @@ impl CSPConnection {
 
     pub fn get_color_rgb(&mut self) -> Option<(u8, u8, u8)> {
         // Stale-state trick from PROTOCOL.md so server returns full detail.
-        let stale = r#"{"IsManipulating":false,"HSVColorMainH":0,"HSVColorMainS":0,"HSVColorMainV":0,"CurrentColorIndex":0,"ColorSelectionModel":"HSV"}"#;
-        let _ = self.send_command("SyncColorCircleUIState", stale);
+        // The declared stale hue changes every call so CSP never decides "nothing changed" and
+        // sends a partial answer (which made repeated refreshes return the old color).
+        static TICK: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+        let n = TICK.fetch_add(1, std::sync::atomic::Ordering::Relaxed) % 997 + 1;
+        let stale_h = u64::from(n) * 4_000_000;
+        let stale = format!(
+            r#"{{"IsManipulating":false,"HSVColorMainH":{stale_h},"HSVColorMainS":0,"HSVColorMainV":0,"CurrentColorIndex":0,"ColorSelectionModel":"HSV"}}"#
+        );
+        let _ = self.send_command("SyncColorCircleUIState", &stale);
         self.last_rgb
     }
 

@@ -62,3 +62,17 @@ test("object storage falls back to {} when localStorage is unavailable", () => {
   assert.deepEqual(loadObject("ez.nothing"), {});
   assert.doesNotThrow(() => saveObject("ez.nothing", { a: 1 }));
 });
+
+import { discMax, hitDisc, discToHA, haToDisc } from "../src/ez/picker-math.js";
+test("disc maps angle to hue and radius to chroma, round-trips", () => {
+  for (const [h, a] of [[0, 35], [90, 70], [200, 10], [300, 55]]) {
+    const p = haToDisc(360, h, a, 70);
+    const back = discToHA(360, p.x, p.y, 70);
+    assert.ok(Math.abs(back.h - h) < 0.01 && Math.abs(back.a - a) < 0.01);
+  }
+  assert.equal(discMax("hsv"), 100);
+  assert.equal(discMax("oklch"), 70);
+  assert.equal(hitDisc(360, 180, 180), true);
+  assert.equal(hitDisc(360, 2, 2), false);
+  assert.ok(discToHA(360, 9999, 180, 70).a === 70);
+});

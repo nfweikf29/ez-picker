@@ -68,3 +68,24 @@ export function insideTriangle(S, x, y) {
   const t = clamp((y - g.triTop) / (g.triBase - g.triTop), 0, 1);
   return Math.abs(x - g.cx) <= t * g.triHalf + 6;
 }
+
+// ---- disc shape: angle = hue, distance from center = chroma/saturation ----
+export const discMax = (model) => (model === "hsv" ? 100 : 70);
+
+export function hitDisc(S, x, y) {
+  const g = geometry(S);
+  return Math.hypot(x - g.cx, y - g.cy) <= g.R + 10;
+}
+export function discToHA(S, x, y, maxA) {
+  const g = geometry(S);
+  const dx = x - g.cx, dy = y - g.cy;
+  let h = (Math.atan2(-dy, dx) * 180) / Math.PI;
+  if (h < 0) h += 360;
+  return { h, a: Math.min(1, Math.hypot(dx, dy) / g.R) * maxA };
+}
+export function haToDisc(S, h, a, maxA) {
+  const g = geometry(S);
+  const rad = (h * Math.PI) / 180;
+  const r = (Math.min(a, maxA) / maxA) * g.R;
+  return { x: g.cx + Math.cos(rad) * r, y: g.cy - Math.sin(rad) * r };
+}

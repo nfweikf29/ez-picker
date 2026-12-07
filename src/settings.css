@@ -259,3 +259,6 @@ footer {
   display: flex;
   justify-content: flex-end;
 }
+
+/* These sections now live in the EZ PICKER Settings page; kept in the DOM so settings.js keeps working. */
+.moved { display: none; }

@@ -31,6 +31,7 @@ export function initCompact({ win, invoke, T }) {
   $("sv-back").addEventListener("click", () => show(false));
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") show(false); });
   $("sv-open-conn").addEventListener("click", () => invoke("open_status_settings"));
+  $("btn-mini").addEventListener("click", () => invoke("show_palette_at_cursor").catch(() => {}));
 
   // Borderless window: grips on every edge and corner start a native resize.
   for (const grip of document.querySelectorAll(".grip")) {

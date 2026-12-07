@@ -1,9 +1,11 @@
 pub mod color;
 pub mod commands;
 pub mod csp;
+pub mod color_watch;
 pub mod csp_process;
 pub mod ez_window;
 pub mod input_hook;
+pub mod pin;
 pub mod qr;
 pub mod settings;
 pub mod state;
@@ -208,7 +210,9 @@ pub fn run() {
                 let win_clone = win.clone();
                 win.on_window_event(move |event| {
                     if let WindowEvent::Focused(false) = event {
-                        let _ = win_clone.hide();
+                        if !pin::is_pinned() {
+                            let _ = win_clone.hide();
+                        }
                     }
                 });
             }
@@ -226,6 +230,7 @@ pub fn run() {
             }
 
             ez_window::install(app.handle());
+            color_watch::start(app.handle().clone());
 
             if !startup_settings.has_seen_welcome {
                 commands::show_status_settings(&app.handle());
@@ -241,6 +246,7 @@ pub fn run() {
             commands::get_app_snapshot,
             commands::open_status_settings,
             ez_window::open_ez_picker,
+            pin::set_palette_pinned,
             commands::close_status_settings,
             commands::mark_welcome_seen,
             commands::try_reconnect_session,

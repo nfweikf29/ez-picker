@@ -18,6 +18,7 @@
     <button id="btn-link" class="tb" title="Connection &amp; settings"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3A4 4 0 0011 18.7l1-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
     <button id="btn-pull" class="tb" title="Pull color from CSP"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 11-2.3-5.7M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <span class="tb-sep"></span>
+    <button id="btn-mini" class="tb" title="Open the mini popup"><svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="10" r="2.5" fill="currentColor"/></svg></button>
     <button id="btn-compact" class="tb" title="Switch compact / wide size"><svg viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <button id="btn-min" class="tb" title="Minimize"><svg viewBox="0 0 24 24"><path d="M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
     <button id="btn-max" class="tb" title="Maximize"><svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
@@ -115,9 +116,27 @@
     <label class="sv-row"><span>OKLCH / HSV tabs &amp; shape switch</span><span class="switch"><input type="checkbox" data-section="tabs" checked /><span class="knob"></span></span></label>
   </section>
   <section class="sv-card">
-    <h3>Connection &amp; hotkeys</h3>
-    <p class="soon">Pairing with CSP, the global hotkey, and startup options.</p>
-    <button id="sv-open-conn" class="btn">Open connection settings</button>
+    <h3>Mini popup &amp; color picking</h3>
+    <label class="sv-row"><span>Show the mini popup after an ALT color pick</span><span class="switch"><input type="checkbox" id="sp-alt" /><span class="knob"></span></span></label>
+    <label class="sv-row"><span>Only respond when CSP is focused</span><span class="switch"><input type="checkbox" id="sp-restrict" /><span class="knob"></span></span></label>
+    <div class="sv-row"><span>Mini popup color model</span><select id="sp-model"><option value="oklch">OKLCH</option><option value="hsv">HSV</option></select></div>
+    <div class="sv-row"><span>Popup position</span><select id="sp-offset"><option value="bottom-right">Bottom-right of cursor</option><option value="bottom-left">Bottom-left of cursor (left-handed)</option><option value="top-right">Top-right of cursor</option><option value="top-left">Top-left of cursor</option><option value="center">Centered on cursor</option></select></div>
+  </section>
+  <section class="sv-card">
+    <h3>Keyboard shortcut</h3>
+    <label class="sv-row"><span>Show the mini popup at the cursor</span><span class="switch"><input type="checkbox" id="sp-hk-on" /><span class="knob"></span></span></label>
+    <div class="sv-row"><span id="sp-hk-val">Off</span><span><button id="sp-hk-rec" class="btn sm">Record</button><button id="sp-hk-clear" class="btn sm ghost">Clear</button></span></div>
+    <p class="soon" id="sp-hk-msg"></p>
+  </section>
+  <section class="sv-card">
+    <h3>Connection</h3>
+    <p class="soon">Pair with Clip Studio Paint and see the connection status.</p>
+    <button id="sv-open-conn" class="btn">Open connection window</button>
+  </section>
+  <section class="sv-card">
+    <h3>Storage</h3>
+    <p class="soon">Settings: <span id="sp-p1">…</span></p>
+    <p class="soon">Pairing: <span id="sp-p2">…</span></p>
   </section>
 </div>
 <div class="grip" data-dir="North"></div><div class="grip" data-dir="South"></div><div class="grip" data-dir="East"></div><div class="grip" data-dir="West"></div><div class="grip" data-dir="NorthEast"></div><div class="grip" data-dir="NorthWest"></div><div class="grip" data-dir="SouthEast"></div><div class="grip" data-dir="SouthWest"></div>

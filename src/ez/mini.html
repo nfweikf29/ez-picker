@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EZ PICKER</title>
+  <link rel="stylesheet" href="mini.css" />
+  <script type="module" src="mini.js"></script>
+</head>
+<body>
+<div class="mini">
+  <header class="mbar" data-tauri-drag-region>
+    <svg class="logo" viewBox="0 0 24 24" data-tauri-drag-region><path fill="currentColor" d="M12 1.5l2.2 6.3 6.3 2.2-6.3 2.2L12 18.5l-2.2-6.3L3.5 10l6.3-2.2z"/><circle cx="19" cy="18" r="1.6" fill="currentColor"/><circle cx="5" cy="19" r="1.2" fill="currentColor"/></svg>
+    <span class="name" data-tauri-drag-region>EZ PICKER</span>
+    <span id="dot" class="dot" title="CSP connection" data-tauri-drag-region></span>
+    <span class="grow" data-tauri-drag-region></span>
+    <button id="pin" class="mb" title="Pin (keep open)"><svg viewBox="0 0 24 24"><path d="M9 3h6l-1 6 3 3v2H7v-2l3-3zM12 14v7" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg></button>
+    <button id="mclose" class="mb" title="Hide"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+  </header>
+  <div class="mseg" id="shapes">
+    <button data-shape="square" class="on" title="Square"><svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+    <button data-shape="disc" title="Wheel"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+    <button data-shape="triangle" title="Triangle"><svg viewBox="0 0 24 24"><path d="M12 4l8 15H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>
+  </div>
+  <div class="mstage">
+    <div class="mcanvas"><canvas id="mp" width="280" height="280"></canvas></div>
+    <div class="mv"><svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><div id="mv"></div></div>
+  </div>
+  <div class="mquick" id="mquick"></div>
+</div>
+</body>
+</html>

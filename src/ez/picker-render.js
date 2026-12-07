@@ -2,7 +2,7 @@
 import { oklch2rgb, gamutClamp } from "../oklch.js";
 import { hsv2rgb } from "../color-models.js";
 import { CHROMA_100 } from "./color-convert.js";
-import { geometry, hueToRing, abToSquare, haToTri } from "./picker-math.js";
+import { geometry, hueToRing, abToSquare, haToTri, haToDisc, discMax } from "./picker-math.js";
 
 const EPS = 0.002;
 const inGamut = (r, g, b) =>
@@ -76,7 +76,27 @@ export function drawPicker(canvas, p) {
   const g = geometry(S);
   const css = `rgb(${to8(p.markerRGB[0])},${to8(p.markerRGB[1])},${to8(p.markerRGB[2])})`;
 
-  if (p.shape === "circle") {
+  if (p.shape === "disc") {
+    const maxA = discMax(p.model);
+    const img = ctx.createImageData(S, S);
+    for (let y = 0; y < S; y++) {
+      for (let x = 0; x < S; x++) {
+        const dx = x + 0.5 - g.cx, dy = y + 0.5 - g.cy;
+        const d = Math.hypot(dx, dy);
+        const alpha = Math.min(1, g.R - d + 0.5);
+        if (alpha <= 0) continue;
+        let h = (Math.atan2(-dy, dx) * 180) / Math.PI;
+        if (h < 0) h += 360;
+        const c = colorAt(p.model, h, Math.min(1, d / g.R) * maxA, p.b);
+        const i = (y * S + x) * 4;
+        img.data[i] = to8(c[0]); img.data[i + 1] = to8(c[1]); img.data[i + 2] = to8(c[2]);
+        img.data[i + 3] = Math.round(alpha * 255);
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    const dp = haToDisc(S, p.h, p.a, maxA);
+    marker(ctx, dp.x, dp.y, 9, css);
+  } else if (p.shape === "circle") {
     ctx.drawImage(ringLayer(p.model, S), 0, 0);
     const n = Math.round(g.half * 2);
     const x0 = Math.round(g.cx - g.half), y0 = Math.round(g.cy - g.half);
