@@ -37,7 +37,7 @@ export function rgb2oklch(r, g, b) {
   const lr = s2lin(r), lg = s2lin(g), lb = s2lin(b);
   const l_ = 0.4122214708 * lr + 0.5363325363 * lg + 0.0514459929 * lb;
   const m_ = 0.2119034982 * lr + 0.6806995451 * lg + 0.1073969566 * lb;
-  const s_ = 0.0883024619 * lr + 0.2220049481 * lg + 0.689692687 * lb;
+  const s_ = 0.0883024619 * lr + 0.2817188376 * lg + 0.6299787005 * lb;
   const l = Math.sign(l_) * Math.pow(Math.abs(l_), 1 / 3);
   const m = Math.sign(m_) * Math.pow(Math.abs(m_), 1 / 3);
   const s = Math.sign(s_) * Math.pow(Math.abs(s_), 1 / 3);

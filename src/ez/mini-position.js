@@ -1,7 +1,19 @@
 // Places the mini popup next to the cursor, flipping/clamping so it stays on the monitor.
 const { LogicalSize, PhysicalPosition, availableMonitors } = window.__TAURI__.window;
 
-export const MINI_SIZE = { width: 340, height: 430 };
+const DEFAULT_SIZE = { width: 340, height: 460 };
+const SIZE_KEY = "ez.mini.size";
+export function getMiniSize() {
+  try {
+    const v = JSON.parse(localStorage.getItem(SIZE_KEY));
+    if (v && v.width >= 240 && v.height >= 320) return { width: Math.round(v.width), height: Math.round(v.height) };
+  } catch { /* use default */ }
+  return DEFAULT_SIZE;
+}
+export function saveMiniSize(width, height) {
+  if (width < 240 || height < 320) return;
+  try { localStorage.setItem(SIZE_KEY, JSON.stringify({ width, height })); } catch { /* ignore */ }
+}
 const EDGE_GAP = 30;
 
 function monitorBounds(monitor) {
@@ -26,14 +38,16 @@ async function monitorForPoint(x, y) {
 const clampAxis = (pos, size, min, max) => (size >= max - min ? min : Math.max(min, Math.min(pos, max - size)));
 
 export async function setMiniSize(win) {
-  await win.setSize(new LogicalSize(MINI_SIZE.width, MINI_SIZE.height));
+  const size = getMiniSize();
+  await win.setSize(new LogicalSize(size.width, size.height));
 }
 
 export async function placeNearCursor(win, x, y, offset) {
   const monitor = await monitorForPoint(x, y);
   await setMiniSize(win);
   const scale = monitor?.scaleFactor || window.devicePixelRatio || 1;
-  const pw = Math.round(MINI_SIZE.width * scale), ph = Math.round(MINI_SIZE.height * scale);
+  const size = getMiniSize();
+  const pw = Math.round(size.width * scale), ph = Math.round(size.height * scale);
   const b = monitorBounds(monitor);
   let wx, wy;
   switch (offset) {

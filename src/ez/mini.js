@@ -1,11 +1,12 @@
 // EZ PICKER mini popup: summoned at the cursor by ALT-pick or the hotkey, can be pinned open.
-import { describe, fromLch, parseHex, toHex } from "./color-convert.js";
-import { hsv2rgb } from "../color-models.js";
+import { toHex } from "./color-convert.js";
 import { drawPicker } from "./picker-render.js";
-import { hitCircle, ringHue, squareToAB, triToHA, insideTriangle, hitDisc, discToHA, discMax } from "./picker-math.js";
+import { hitCircle, ringHue, squareToAB, hitDisc, discToHA, discMax } from "./picker-math.js";
+import { hitRingTri, triPointToAB } from "./ring-triangle.js";
+import { effectiveModel, hueKey, pkFromRgb as modelPkFromRgb, pkToRgb as modelPkToRgb } from "./model.js";
 import { createSlider } from "./slider-widget.js";
-import { loadList, saveList } from "./store.js";
-import { placeNearCursor, setMiniSize } from "./mini-position.js";
+import { enablePenDrag } from "./pen-drag.js";
+import { placeNearCursor, setMiniSize, saveMiniSize } from "./mini-position.js";
 
 const T = window.__TAURI__;
 const { invoke } = T.core;
@@ -15,29 +16,23 @@ const $ = (id) => document.getElementById(id);
 const lsGet = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch { /* ignore */ } };
 
-const DEFAULT_QUICK = ["#9b4ee8", "#5b9bff", "#4ba8ff", "#ee5f9a", "#ffa98a", "#4fe3b0"];
-const RENDER_SHAPE = { square: "circle", disc: "disc", triangle: "triangle" };
+const RENDER_SHAPE = { square: "circle", disc: "disc", triangle: "ringtri" };
 const st = {
   rgb: [0.557, 0.337, 0.824],
+  mode: lsGet("ez.mini.mode") === "native" ? "native" : "oklch",
   model: "oklch",
+  fixed: lsGet("ez.mini.fixed") !== "0",
   shape: ["square", "disc", "triangle"].includes(lsGet("ez.mini.shape")) ? lsGet("ez.mini.shape") : "square",
-  hues: { lch: 278, hsv: 268 },
+  hues: { lch: 278, hsv: 268, hls: 268 },
   pk: { h: 278, a: 48, b: 72 },
   offset: "bottom-right",
   pinned: lsGet("ez.mini.pinned") === "1",
-  quick: loadList("ez.quick", DEFAULT_QUICK),
 };
 
 // ---------- color <-> picker coordinates ----------
-function pkFromRgb() {
-  const d = describe(st.rgb, st.hues);
-  if (d.lch.c >= 0.5) st.hues.lch = d.lch.h;
-  if (d.hsv.s >= 0.5 && d.hsv.v >= 0.5) st.hues.hsv = d.hsv.h;
-  return st.model === "oklch" ? { h: d.lch.h, a: d.lch.c, b: d.lch.l } : { h: d.hsv.h, a: d.hsv.s, b: d.hsv.v };
-}
-function pkToRgb(pk) {
-  return st.model === "oklch" ? fromLch({ l: pk.b, c: pk.a, h: pk.h }) : hsv2rgb(pk.h / 360, pk.a / 100, pk.b / 100);
-}
+function syncModel() { st.model = effectiveModel(st.mode, st.shape); }
+function pkFromRgb() { return modelPkFromRgb(st.model, st.rgb, st.hues); }
+function pkToRgb(pk) { return modelPkToRgb(st.model, pk); }
 
 // ---------- CSP send (throttled, with a final send on release) ----------
 let lastSend = 0, sendTimer = null, pendingHex = null;
@@ -58,7 +53,7 @@ function setRgb(rgb, source) {
 function setFromPicker(pk, final = false) {
   st.pk = pk;
   st.rgb = pkToRgb(pk);
-  if (st.model === "oklch") st.hues.lch = pk.h; else st.hues.hsv = pk.h;
+  st.hues[hueKey(st.model)] = pk.h;
   schedule();
   pushToCsp(toHex(st.rgb), final);
 }
@@ -78,15 +73,15 @@ const point = (e) => {
 function applyDrag(p) {
   const S = canvas.width;
   if (drag === "ring") setFromPicker({ ...st.pk, h: ringHue(S, p.x, p.y) });
-  else if (drag === "square") { const ab = squareToAB(S, p.x, p.y); setFromPicker({ ...st.pk, a: ab.a, b: ab.b }); }
+  else if (drag === "square") { const ab = squareToAB(S, p.x, p.y); setFromPicker({ ...st.pk, a: ab.a, b: st.fixed ? st.pk.b : ab.b }); }
   else if (drag === "disc") { const ha = discToHA(S, p.x, p.y, discMax(st.model)); setFromPicker({ ...st.pk, h: ha.h, a: ha.a }); }
-  else if (drag === "tri") { const ha = triToHA(S, p.x, p.y); setFromPicker({ ...st.pk, h: ha.h, a: ha.a }); }
+  else if (drag === "tri") setFromPicker({ ...st.pk, ...triPointToAB(st.model, S, p.x, p.y, st.pk, st.fixed) });
 }
 canvas.addEventListener("pointerdown", (e) => {
   const p = point(e), S = canvas.width;
   if (st.shape === "square") drag = hitCircle(S, p.x, p.y);
   else if (st.shape === "disc") drag = hitDisc(S, p.x, p.y) ? "disc" : null;
-  else drag = insideTriangle(S, p.x, p.y) ? "tri" : null;
+  else drag = hitRingTri(S, p.x, p.y);
   if (!drag) return;
   canvas.setPointerCapture(e.pointerId);
   applyDrag(p);
@@ -107,32 +102,44 @@ function render() {
   vslider.setGradient(`linear-gradient(to bottom, ${stops.join(",")})`);
   if (!vslider.dragging) vslider.setValue(b / 100);
 }
-function renderQuick() {
-  const host = $("mquick");
-  const items = st.quick.slice(0, 5).map((hex) => {
-    const s = document.createElement("div");
-    s.className = "sw"; s.style.background = hex; s.title = hex.toUpperCase();
-    s.addEventListener("click", () => { const rgb = parseHex(hex); if (rgb) { setRgb(rgb, "ui"); pushToCsp(hex, true); } });
-    return s;
-  });
-  const add = document.createElement("div");
-  add.className = "sw add"; add.textContent = "+"; add.title = "Add current color";
-  add.addEventListener("click", () => {
-    const hex = toHex(st.rgb);
-    if (!st.quick.includes(hex)) st.quick = [...st.quick, hex].slice(-10);
-    saveList("ez.quick", st.quick);
-    renderQuick();
-  });
-  host.replaceChildren(...items, add);
-}
 
 // ---------- chrome ----------
 function setShape(s) {
   st.shape = s;
   lsSet("ez.mini.shape", s);
   for (const b of $("shapes").children) b.classList.toggle("on", b.dataset.shape === s);
+  syncModel();
+  st.pk = pkFromRgb();
   schedule();
 }
+// persist=true also saves the choice as the app-wide "mini popup color model" setting.
+function setMode(mode, persist) {
+  st.mode = mode;
+  lsSet("ez.mini.mode", mode);
+  for (const b of $("mmodel").children) b.classList.toggle("on", b.dataset.model === mode);
+  syncModel();
+  st.pk = pkFromRgb();
+  schedule();
+  if (persist) invoke("set_wheel_type", { wheelType: mode === "native" ? "hsv" : "oklch" }).catch(() => {});
+}
+$("mmodel").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setMode(b.dataset.model, true); });
+$("mfixed").addEventListener("change", (e) => { st.fixed = e.target.checked; lsSet("ez.mini.fixed", st.fixed ? "1" : "0"); });
+$("mfixed").checked = st.fixed;
+// remember the size the user drags the popup to
+let sizeTimer = 0;
+window.addEventListener("resize", () => {
+  clearTimeout(sizeTimer);
+  sizeTimer = setTimeout(() => saveMiniSize(window.innerWidth, window.innerHeight), 400);
+});
+// edge/corner grips: borderless windows need us to start the native resize
+for (const grip of document.querySelectorAll(".grip")) {
+  grip.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    win.startResizeDragging(grip.dataset.dir).catch(() => {});
+  });
+}
+enablePenDrag(win);
 $("shapes").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setShape(b.dataset.shape); });
 function setPinned(on) {
   st.pinned = on;
@@ -144,24 +151,21 @@ function setPinned(on) {
 $("pin").addEventListener("click", () => setPinned(!st.pinned));
 $("mclose").addEventListener("click", () => win.hide());
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") win.hide(); });
-window.addEventListener("storage", (e) => { if (e.key === "ez.quick") { st.quick = loadList("ez.quick", DEFAULT_QUICK); renderQuick(); } });
 
 // ---------- boot + events ----------
-const modelFromWheel = (w) => (w === "hsv" || w === "hsl" ? "hsv" : "oklch");
+const modeFromWheel = (w) => (w === "hsv" || w === "hsl" ? "native" : "oklch");
 function applySettings(s) {
   if (!s) return;
   if (s.palette_offset) st.offset = s.palette_offset;
-  if (s.wheel_type) {
-    const m = modelFromWheel(s.wheel_type);
-    if (m !== st.model) { st.model = m; st.pk = pkFromRgb(); schedule(); }
-  }
+  if (s.wheel_type) { const m = modeFromWheel(s.wheel_type); if (m !== st.mode) setMode(m, false); }
 }
 function setDot(connected) { $("dot").classList.toggle("ok", !!connected); }
 
 async function bootstrap() {
+  syncModel();
+  setMode(st.mode, false);
   setShape(st.shape);
   setPinned(st.pinned);
-  renderQuick();
   st.pk = pkFromRgb();
   render();
   await setMiniSize(win).catch((e) => console.warn("setMiniSize:", e));

@@ -2,7 +2,10 @@
 import { describe, setChannel, fromLch, parseHex, toHex } from "./color-convert.js";
 import { hsv2rgb } from "../color-models.js";
 import { drawPicker } from "./picker-render.js";
-import { hitCircle, ringHue, squareToAB, triToHA, insideTriangle } from "./picker-math.js";
+import { hitCircle, ringHue, squareToAB, hitDisc, discToHA, discMax } from "./picker-math.js";
+import { hitRingTri, triPointToAB } from "./ring-triangle.js";
+import { effectiveModel, hueKey, pkFromRgb as modelPkFromRgb, pkToRgb as modelPkToRgb } from "./model.js";
+import { enablePenDrag } from "./pen-drag.js";
 import { createSlider } from "./slider-widget.js";
 import { loadList, saveList, pushRecent } from "./store.js";
 import { initCompact } from "./compact.js";
@@ -17,7 +20,7 @@ const $ = (id) => document.getElementById(id);
 const DEFAULT_QUICK = ["#9b4ee8", "#5b9bff", "#4ba8ff", "#ee5f9a", "#ffa98a", "#4fe3b0"];
 const st = {
   rgb: [0.557, 0.337, 0.824],
-  model: "oklch", shape: "circle", fixed: true,
+  mode: "oklch", model: "oklch", shape: "square", fixed: true,
   hues: { lch: 278, hsv: 268, hls: 268 },
   pk: { h: 278, a: 48, b: 72 },
   recent: loadList("ez.recent"),
@@ -25,20 +28,12 @@ const st = {
 };
 
 // ---------- color <-> picker coordinates ----------
-function pkFromRgb() {
-  const d = describe(st.rgb, st.hues);
-  if (d.lch.c >= 0.5) st.hues.lch = d.lch.h;
-  if (d.hsv.s >= 0.5 && d.hsv.v >= 0.5) st.hues.hsv = d.hsv.h;
-  if (d.hls.s >= 0.5 && d.hls.l > 0.5 && d.hls.l < 99.5) st.hues.hls = d.hls.h;
-  return st.model === "oklch"
-    ? { h: d.lch.h, a: d.lch.c, b: d.lch.l }
-    : { h: d.hsv.h, a: d.hsv.s, b: d.hsv.v };
-}
-function pkToRgb(pk) {
-  return st.model === "oklch"
-    ? fromLch({ l: pk.b, c: pk.a, h: pk.h })
-    : hsv2rgb(pk.h / 360, pk.a / 100, pk.b / 100);
-}
+// The picker's color model follows the mode toggle (OKLCH vs HSV/HLS) and the shape:
+// in HSV/HLS mode the square and circle use HSV and the triangle uses HLS, like CSP.
+const RENDER_SHAPE = { square: "circle", disc: "disc", triangle: "ringtri" };
+function syncModel() { st.model = effectiveModel(st.mode, st.shape); }
+function pkFromRgb() { return modelPkFromRgb(st.model, st.rgb, st.hues); }
+function pkToRgb(pk) { return modelPkToRgb(st.model, pk); }
 
 // ---------- CSP bridge ----------
 let lastSend = 0, sendTimer = null, pendingHex = null;
@@ -65,7 +60,7 @@ function setRgb(rgb, source) {
 function setFromPicker(pk, final = false) {
   st.pk = pk;
   st.rgb = pkToRgb(pk);
-  if (st.model === "oklch") st.hues.lch = pk.h; else st.hues.hsv = pk.h;
+  st.hues[hueKey(st.model)] = pk.h;
   scheduleRefresh();
   pushToCsp(toHex(st.rgb), final);
 }
@@ -98,15 +93,18 @@ function applyDrag(p) {
   else if (drag === "square") {
     const ab = squareToAB(S, p.x, p.y);
     setFromPicker({ ...st.pk, a: ab.a, b: st.fixed ? st.pk.b : ab.b });
-  } else if (drag === "tri") {
-    const ha = triToHA(S, p.x, p.y);
+  } else if (drag === "disc") {
+    const ha = discToHA(S, p.x, p.y, discMax(st.model));
     setFromPicker({ ...st.pk, h: ha.h, a: ha.a });
+  } else if (drag === "tri") {
+    setFromPicker({ ...st.pk, ...triPointToAB(st.model, S, p.x, p.y, st.pk, st.fixed) });
   }
 }
 canvas.addEventListener("pointerdown", (e) => {
   const p = canvasPoint(e);
-  if (st.shape === "circle") drag = hitCircle(canvas.width, p.x, p.y);
-  else drag = insideTriangle(canvas.width, p.x, p.y) ? "tri" : null;
+  if (st.shape === "square") drag = hitCircle(canvas.width, p.x, p.y);
+  else if (st.shape === "disc") drag = hitDisc(canvas.width, p.x, p.y) ? "disc" : null;
+  else drag = hitRingTri(canvas.width, p.x, p.y);
   if (!drag) return;
   canvas.setPointerCapture(e.pointerId);
   applyDrag(p);
@@ -191,7 +189,7 @@ function scheduleRefresh() { if (!raf) raf = requestAnimationFrame(refresh); }
 function refresh() {
   raf = 0;
   const { h, a, b } = st.pk;
-  drawPicker(canvas, { model: st.model, shape: st.shape, h, a, b, markerRGB: st.rgb });
+  drawPicker(canvas, { model: st.model, shape: RENDER_SHAPE[st.shape], h, a, b, markerRGB: st.rgb });
   const stops = [100, 75, 50, 25, 0].map((bb) => toHex(pkToRgb({ h, a, b: bb })));
   vslider.setGradient(`linear-gradient(to bottom, ${stops.join(",")})`);
   hslider.setGradient(`linear-gradient(to right, ${[...stops].reverse().join(",")})`);
@@ -255,8 +253,8 @@ function seg(id, attr, on) {
     on(b.dataset[attr]);
   });
 }
-seg("model-seg", "model", (m) => { st.model = m; st.pk = pkFromRgb(); scheduleRefresh(); });
-seg("shape-seg", "shape", (s) => { st.shape = s; scheduleRefresh(); });
+seg("model-seg", "model", (m) => { st.mode = m; syncModel(); st.pk = pkFromRgb(); scheduleRefresh(); });
+seg("shape-seg", "shape", (s) => { st.shape = s; syncModel(); st.pk = pkFromRgb(); scheduleRefresh(); });
 seg("panel-seg", "panel", (p) => { $("rows").classList.toggle("values-only", p === "values"); scheduleRefresh(); });
 window.addEventListener("ez-layout", scheduleRefresh); // fired by compact.js when sections appear/disappear
 $("fixed").addEventListener("change", (e) => { st.fixed = e.target.checked; });
@@ -297,6 +295,7 @@ function setConn(connected) {
 
 // ---------- boot ----------
 initCompact({ win, invoke, T });
+enablePenDrag(win);
 initSettingsPanel({ invoke, listen });
 buildRows();
 renderRecent();

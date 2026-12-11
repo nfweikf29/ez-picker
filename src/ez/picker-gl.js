@@ -2,6 +2,7 @@
 // colored base layer; picker-render.js copies it onto the visible canvas and adds markers.
 // If WebGL is unavailable (or the context is lost) glBase() returns null and the CPU path is used.
 import { geometry } from "./picker-math.js";
+import { triGeo } from "./ring-triangle.js";
 
 const VERT = `
 attribute vec2 aPos;
@@ -11,13 +12,14 @@ void main() { gl_Position = vec4(aPos, 0.0, 1.0); }
 const FRAG = `
 precision highp float;
 uniform float uS;
-uniform int uModel;   // 0 = OKLCH, 1 = HSV
-uniform int uShape;   // 0 = ring + square, 1 = disc, 2 = triangle
+uniform int uModel;   // 0 = OKLCH, 1 = HSV, 2 = HLS
+uniform int uShape;   // 0 = ring + square, 1 = disc, 2 = (old) triangle, 3 = ring + triangle
 uniform float uH;     // hue used by the inner square
 uniform float uB;     // lightness / value (0-100) used by disc and triangle
 uniform float uMaxA;  // disc radius -> chroma/saturation scale
 uniform vec2 uC;
 uniform float uR, uRi, uHalf, uTriTop, uTriBase, uTriHalf;
+uniform float uTriX0, uTriY0, uTriW, uTriH;
 const float PI = 3.14159265358979;
 const float CHROMA100 = 0.4;
 
@@ -60,8 +62,45 @@ vec3 colorAt(float h, float a, float b) {
   return gamutClampGL(b / 100.0, a / 100.0 * CHROMA100, h);
 }
 vec3 ringColor(float h) {
-  if (uModel == 1) return hsv2rgbGL(h / 360.0, 1.0, 1.0);
+  if (uModel >= 1) return hsv2rgbGL(h / 360.0, 1.0, 1.0);
   return gamutClampGL(0.74, 0.17, h);
+}
+float hlsCh(float p, float q, float t) {
+  if (t < 0.0) t += 1.0;
+  if (t > 1.0) t -= 1.0;
+  if (t < 1.0 / 6.0) return p + (q - p) * 6.0 * t;
+  if (t < 0.5) return q;
+  if (t < 2.0 / 3.0) return p + (q - p) * (2.0 / 3.0 - t) * 6.0;
+  return p;
+}
+vec3 hls2rgbGL(float h, float l, float s) {
+  if (s <= 0.0) return vec3(l);
+  float q = l < 0.5 ? l * (1.0 + s) : l + s - l * s;
+  float p = 2.0 * l - q;
+  return vec3(hlsCh(p, q, h + 1.0 / 3.0), hlsCh(p, q, h), hlsCh(p, q, h - 1.0 / 3.0));
+}
+float maxChromaGL(float L, float h) {
+  if (L <= 0.0 || L >= 1.0) return 0.0;
+  float hi = CHROMA100;
+  if (inGamut(oklchToSrgb(L, hi, h))) return hi;
+  float lo = 0.0;
+  for (int i = 0; i < 16; i++) {
+    float mid = (lo + hi) * 0.5;
+    if (inGamut(oklchToSrgb(L, mid, h))) lo = mid; else hi = mid;
+  }
+  return lo;
+}
+float triW(float t) { return 1.0 - abs(2.0 * t - 1.0); }
+vec3 triColor(float tx, float ty) {
+  float w = triW(ty);
+  if (uModel == 1) {
+    float V = clamp(1.0 - ty + tx * 0.5, 0.0, 1.0);
+    return hsv2rgbGL(uH / 360.0, V > 0.000001 ? clamp(tx / V, 0.0, 1.0) : 0.0, V);
+  }
+  float L = 1.0 - ty;
+  float sat = w > 0.000001 ? clamp(tx / w, 0.0, 1.0) : 0.0;
+  if (uModel == 2) return hls2rgbGL(uH / 360.0, L, sat);
+  return clamp(oklchToSrgb(L, sat * maxChromaGL(L, uH), uH), 0.0, 1.0);
 }
 void main() {
   vec2 p = vec2(gl_FragCoord.x, uS - gl_FragCoord.y);
@@ -83,6 +122,15 @@ void main() {
       float fy = (d.y + uHalf) / (2.0 * uHalf);
       col = colorAt(uH, fx * 100.0, (1.0 - fy) * 100.0); alpha = 1.0;
     }
+  } else if (uShape == 3) {
+    float ringA = clamp(min(uR - dist + 0.5, dist - uRi + 0.5), 0.0, 1.0);
+    if (ringA > 0.0) {
+      col = ringColor(ang); alpha = ringA;
+    } else {
+      float tx = (p.x - uTriX0) / uTriW;
+      float ty = (p.y - uTriY0) / uTriH;
+      if (ty >= 0.0 && ty <= 1.0 && tx >= 0.0 && tx <= triW(ty)) { col = triColor(tx, ty); alpha = 1.0; }
+    }
   } else {
     float t = (p.y - uTriTop) / (uTriBase - uTriTop);
     float w = t * uTriHalf;
@@ -95,7 +143,7 @@ void main() {
 }
 `;
 
-const SHAPE_ID = { circle: 0, disc: 1, triangle: 2 };
+const SHAPE_ID = { circle: 0, disc: 1, triangle: 2, ringtri: 3 };
 let state = null; // { S, canvas, gl, uniforms } | false when unsupported
 
 function compile(gl, type, src) {
@@ -124,7 +172,7 @@ function init(S) {
   gl.enableVertexAttribArray(loc);
   gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
   const u = {};
-  for (const n of ["uS", "uModel", "uShape", "uH", "uB", "uMaxA", "uC", "uR", "uRi", "uHalf", "uTriTop", "uTriBase", "uTriHalf"]) {
+  for (const n of ["uS", "uModel", "uShape", "uH", "uB", "uMaxA", "uC", "uR", "uRi", "uHalf", "uTriTop", "uTriBase", "uTriHalf", "uTriX0", "uTriY0", "uTriW", "uTriH"]) {
     u[n] = gl.getUniformLocation(prog, n);
   }
   canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); state = false; });
@@ -142,7 +190,7 @@ export function glBase(S, p) {
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.uniform1f(u.uS, S);
-    gl.uniform1i(u.uModel, p.model === "hsv" ? 1 : 0);
+    gl.uniform1i(u.uModel, p.model === "hsv" ? 1 : p.model === "hls" ? 2 : 0);
     gl.uniform1i(u.uShape, SHAPE_ID[p.shape] ?? 0);
     gl.uniform1f(u.uH, p.h);
     gl.uniform1f(u.uB, p.b);
@@ -154,6 +202,11 @@ export function glBase(S, p) {
     gl.uniform1f(u.uTriTop, g.triTop);
     gl.uniform1f(u.uTriBase, g.triBase);
     gl.uniform1f(u.uTriHalf, g.triHalf);
+    const tg = triGeo(S);
+    gl.uniform1f(u.uTriX0, tg.x0);
+    gl.uniform1f(u.uTriY0, tg.y0);
+    gl.uniform1f(u.uTriW, tg.w);
+    gl.uniform1f(u.uTriH, tg.h);
     gl.drawArrays(gl.TRIANGLES, 0, 6);
     return canvas;
   } catch (e) {

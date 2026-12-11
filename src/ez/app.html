@@ -44,13 +44,14 @@
     <div class="center-top" id="center-top">
       <div class="seg" id="model-seg">
         <button data-model="oklch" class="on">OKLCH</button>
-        <button data-model="hsv">HSV</button>
+        <button data-model="native" title="HSV for the square and circle, HLS for the triangle (like CSP)">HSV / HLS</button>
       </div>
       <span class="grow"></span>
       <span class="lbl">Picker Shape:</span>
       <div class="seg icons" id="shape-seg">
-        <button data-shape="circle" class="on" title="Circle"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5" fill="currentColor"/></svg></button>
-        <button data-shape="triangle" title="Triangle"><svg viewBox="0 0 24 24"><path d="M12 4l8 15H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>
+        <button data-shape="square" class="on" title="Ring + square"><svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+        <button data-shape="disc" title="Full wheel"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+        <button data-shape="triangle" title="Ring + triangle"><svg viewBox="0 0 24 24"><path d="M12 4l8 15H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>
       </div>
     </div>
     <div class="stage">
@@ -119,7 +120,7 @@
     <h3>Mini popup &amp; color picking</h3>
     <label class="sv-row"><span>Show the mini popup after an ALT color pick</span><span class="switch"><input type="checkbox" id="sp-alt" /><span class="knob"></span></span></label>
     <label class="sv-row"><span>Only respond when CSP is focused</span><span class="switch"><input type="checkbox" id="sp-restrict" /><span class="knob"></span></span></label>
-    <div class="sv-row"><span>Mini popup color model</span><select id="sp-model"><option value="oklch">OKLCH</option><option value="hsv">HSV</option></select></div>
+    <div class="sv-row"><span>Mini popup color model</span><select id="sp-model"><option value="oklch">OKLCH</option><option value="hsv">HSV / HLS</option></select></div>
     <div class="sv-row"><span>Popup position</span><select id="sp-offset"><option value="bottom-right">Bottom-right of cursor</option><option value="bottom-left">Bottom-left of cursor (left-handed)</option><option value="top-right">Top-right of cursor</option><option value="top-left">Top-left of cursor</option><option value="center">Centered on cursor</option></select></div>
   </section>
   <section class="sv-card">

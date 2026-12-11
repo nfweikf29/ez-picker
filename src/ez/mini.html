@@ -26,7 +26,14 @@
     <div class="mcanvas"><canvas id="mp" width="280" height="280"></canvas></div>
     <div class="mv"><svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><div id="mv"></div></div>
   </div>
-  <div class="mquick" id="mquick"></div>
+  <div class="mctrl">
+    <div class="mseg2" id="mmodel">
+      <button data-model="native" title="HSV for the square and circle, HLS for the triangle">HSV / HLS</button>
+      <button data-model="oklch">OKLCH</button>
+    </div>
+    <label class="mfixed"><span class="switch"><input type="checkbox" id="mfixed" checked /><span class="knob"></span></span><span>Fixed Brightness</span></label>
+  </div>
 </div>
+<div class="grip" data-dir="North"></div><div class="grip" data-dir="South"></div><div class="grip" data-dir="East"></div><div class="grip" data-dir="West"></div><div class="grip" data-dir="NorthEast"></div><div class="grip" data-dir="NorthWest"></div><div class="grip" data-dir="SouthEast"></div><div class="grip" data-dir="SouthWest"></div>
 </body>
 </html>
